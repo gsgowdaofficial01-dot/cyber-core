@@ -1,10 +1,12 @@
 import React, {useState} from 'react';
-import {ArrowRight, CheckCircle2, Eye, RotateCcw, ShieldCheck} from 'lucide-react';
+import type {User} from 'firebase/auth';
+import {ArrowRight, CheckCircle2, Eye, LogIn, ShieldCheck} from 'lucide-react';
 import {LEARNING_MODULES, PROJECT_META} from '../data/cybershieldData';
 import {AudienceGroup, QuizAttempt} from '../types/cybershield';
 import {SafeImage} from './Navigation';
 
 interface ModulesHomeViewProps {
+  user: User | null;
   displayName: string;
   audienceGroup: AudienceGroup;
   seniorMode: boolean;
@@ -13,12 +15,18 @@ interface ModulesHomeViewProps {
   quizResults: Record<string, QuizAttempt>;
   passedCount: number;
   averageScore: number;
-  onUpdateProfile: (updates: {displayName?: string; audienceGroup?: AudienceGroup; seniorMode?: boolean}) => void;
+  onUpdateProfile: (
+    updates: {displayName?: string; audienceGroup?: AudienceGroup; seniorMode?: boolean},
+    options?: {syncCloud?: boolean},
+  ) => void;
+  onPersistProfileName: () => void;
+  onOpenAuth: () => void;
   onSelectModule: (moduleId: string) => void;
   onGoPractice: () => void;
 }
 
 export const ModulesHomeView: React.FC<ModulesHomeViewProps> = ({
+  user,
   displayName,
   audienceGroup,
   seniorMode,
@@ -27,6 +35,8 @@ export const ModulesHomeView: React.FC<ModulesHomeViewProps> = ({
   passedCount,
   averageScore,
   onUpdateProfile,
+  onPersistProfileName,
+  onOpenAuth,
   onSelectModule,
   onGoPractice,
 }) => {
@@ -151,8 +161,10 @@ export const ModulesHomeView: React.FC<ModulesHomeViewProps> = ({
             <input
               id="learner-name-input"
               type="text"
+              maxLength={80}
               value={displayName}
-              onChange={(e) => onUpdateProfile({displayName: e.target.value})}
+              onChange={(e) => onUpdateProfile({displayName: e.target.value}, {syncCloud: false})}
+              onBlur={onPersistProfileName}
               placeholder="Enter your display name"
               className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-blue-700 focus:outline-none"
             />
@@ -185,10 +197,24 @@ export const ModulesHomeView: React.FC<ModulesHomeViewProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center justify-between sm:justify-end gap-4 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
-          <div className="text-xs text-slate-500 max-w-[220px]">
-            No passwords, OTPs, or bank details are ever requested.
-          </div>
+        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+          <button
+            type="button"
+            onClick={onOpenAuth}
+            className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+          >
+            {user ? (
+              <>
+                <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+                <span>Synced · Account</span>
+              </>
+            ) : (
+              <>
+                <LogIn className="w-4 h-4 text-blue-700" />
+                <span>Sign In to Sync</span>
+              </>
+            )}
+          </button>
           <button
             type="button"
             onClick={() => onUpdateProfile({seniorMode: !seniorMode})}

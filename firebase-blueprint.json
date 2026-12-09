@@ -1,0 +1,231 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Learner profile and accessibility settings owned by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "audienceGroup": {
+          "type": "string",
+          "enum": ["student", "senior", "general"]
+        },
+        "seniorMode": {
+          "type": "boolean"
+        },
+        "completedLessons": {
+          "type": "array",
+          "description": "Bounded list of completed module IDs (max 10)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "audienceGroup", "seniorMode", "completedLessons", "createdAt", "updatedAt"]
+    },
+    "QuizResult": {
+      "title": "QuizResult",
+      "description": "Module quiz score record for a signed-in learner.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "moduleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "score": {
+          "type": "number"
+        },
+        "total": {
+          "type": "number"
+        },
+        "percentage": {
+          "type": "number"
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "attemptDate": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "moduleId", "score", "total", "percentage", "passed", "attemptDate", "updatedAt"]
+    },
+    "PracticeResult": {
+      "title": "PracticeResult",
+      "description": "Practice lab scenario completion record.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "scenarioId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "scenarioId", "passed", "updatedAt"]
+    },
+    "CertificateRecord": {
+      "title": "CertificateRecord",
+      "description": "Issued completion certificate record for a verified learner.",
+      "type": "object",
+      "properties": {
+        "certificateId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "audienceGroup": {
+          "type": "string",
+          "enum": ["student", "senior", "general"]
+        },
+        "averageScore": {
+          "type": "number"
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["certificateId", "userId", "displayName", "audienceGroup", "averageScore", "issuedAt"]
+    },
+    "SurveySubmission": {
+      "title": "SurveySubmission",
+      "description": "Consent-based anonymized feedback submission.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "consentGiven": {
+          "type": "boolean"
+        },
+        "audienceGroup": {
+          "type": "string",
+          "enum": ["student", "senior", "general"]
+        },
+        "confidenceBefore": {
+          "type": "number"
+        },
+        "confidenceAfter": {
+          "type": "number"
+        },
+        "mostUsefulModule": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "readabilityRating": {
+          "type": "string",
+          "enum": ["Clear", "Needs Simplification"]
+        },
+        "feedbackNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "consentGiven",
+        "audienceGroup",
+        "confidenceBefore",
+        "confidenceAfter",
+        "mostUsefulModule",
+        "readabilityRating",
+        "feedbackNote",
+        "submittedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Authenticated learner profile and accessibility settings."
+    },
+    "/users/{userId}/quizResults/{moduleId}": {
+      "schema": {
+        "$ref": "#/entities/QuizResult"
+      },
+      "description": "Learner quiz attempts scoped under user document."
+    },
+    "/users/{userId}/practice/{scenarioId}": {
+      "schema": {
+        "$ref": "#/entities/PracticeResult"
+      },
+      "description": "Learner scam practice scenario outcomes."
+    },
+    "/users/{userId}/certificates/{certificateId}": {
+      "schema": {
+        "$ref": "#/entities/CertificateRecord"
+      },
+      "description": "Earned completion certificate records."
+    },
+    "/surveys/{surveyId}": {
+      "schema": {
+        "$ref": "#/entities/SurveySubmission"
+      },
+      "description": "Consent-based anonymized feedback responses owned by submitter."
+    }
+  }
+}

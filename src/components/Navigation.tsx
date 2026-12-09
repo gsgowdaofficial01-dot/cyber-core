@@ -1,16 +1,16 @@
 import React, {useState} from 'react';
+import type {User} from 'firebase/auth';
 import {
   AlertTriangle,
   Award,
   BookOpen,
   CheckCircle2,
   ClipboardList,
-  Download,
-  Eye,
+  LogIn,
+  UserCheck,
   WifiOff,
 } from 'lucide-react';
 import {AppTab} from '../types/cybershield';
-import {usePWAInstall} from '../hooks/usePWAInstall';
 import {useOnlineStatus} from '../hooks/useOnlineStatus';
 
 interface NavigationProps {
@@ -18,8 +18,9 @@ interface NavigationProps {
   onSelectTab: (tab: AppTab) => void;
   seniorMode: boolean;
   onToggleSeniorMode: () => void;
-  passedCount: number;
-  totalModules: number;
+  user: User | null;
+  authReady: boolean;
+  onOpenAuth: () => void;
 }
 
 export const Navigation: React.FC<NavigationProps> = ({
@@ -27,15 +28,18 @@ export const Navigation: React.FC<NavigationProps> = ({
   onSelectTab,
   seniorMode,
   onToggleSeniorMode,
+  user,
+  authReady,
+  onOpenAuth,
 }) => {
-  const {isInstallable, isInstalled, install} = usePWAInstall();
-
   const navItems: {id: AppTab; label: string; mobileLabel: string; icon: React.ReactNode}[] = [
     {id: 'modules', label: 'Modules', mobileLabel: 'Modules', icon: <BookOpen className="w-5 h-5" />},
     {id: 'practice', label: 'Practice Lab', mobileLabel: 'Practice', icon: <AlertTriangle className="w-5 h-5" />},
     {id: 'certificate', label: 'Certificate', mobileLabel: 'Certificate', icon: <Award className="w-5 h-5" />},
     {id: 'survey', label: 'Survey & Help', mobileLabel: 'Survey', icon: <ClipboardList className="w-5 h-5" />},
   ];
+
+  const shortName = user?.displayName?.split(' ')[0] || 'Account';
 
   return (
     <>
@@ -72,32 +76,30 @@ export const Navigation: React.FC<NavigationProps> = ({
             })}
           </nav>
 
-          {/* Zone 3: 1 primary action (shows Install App only when browser natively supports it and not already installed) */}
+          {/* Zone 3: 1 primary action (Sign In / Learner Account) */}
           <div className="shrink-0">
-            {isInstallable && !isInstalled ? (
-              <button
-                type="button"
-                onClick={() => void install()}
-                className="inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-xl bg-blue-700 text-white text-sm font-medium hover:bg-blue-800 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-              >
-                <Download className="w-4 h-4" />
-                <span>Install App</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={onToggleSeniorMode}
-                aria-pressed={seniorMode}
-                className={`inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-xl border text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
-                  seniorMode
-                    ? 'bg-blue-700 border-blue-700 text-white'
-                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <Eye className="w-4 h-4" />
-                <span>{seniorMode ? 'Large Text: On' : 'Large Text'}</span>
-              </button>
-            )}
+            <button
+              type="button"
+              disabled={!authReady}
+              onClick={onOpenAuth}
+              className={`inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-xl text-sm font-medium transition-all whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-60 ${
+                user
+                  ? 'border border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
+                  : 'bg-blue-700 text-white hover:bg-blue-800 active:scale-[0.98]'
+              }`}
+            >
+              {user ? (
+                <>
+                  <UserCheck className="w-4 h-4 text-emerald-700" />
+                  <span className="max-w-[120px] truncate">{shortName}</span>
+                </>
+              ) : (
+                <>
+                  <LogIn className="w-4 h-4" />
+                  <span>Sign In</span>
+                </>
+              )}
+            </button>
           </div>
         </div>
       </header>
@@ -113,28 +115,41 @@ export const Navigation: React.FC<NavigationProps> = ({
         </button>
 
         <div className="flex items-center gap-2">
-          {isInstallable && !isInstalled && (
-            <button
-              type="button"
-              onClick={() => void install()}
-              className="min-h-[40px] px-3 py-1.5 rounded-lg bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Install</span>
-            </button>
-          )}
           <button
             type="button"
             onClick={onToggleSeniorMode}
             aria-pressed={seniorMode}
             title="Toggle Senior-Friendly Larger Text"
-            className={`min-h-[40px] px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+            className={`min-h-[40px] px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
               seniorMode
                 ? 'bg-blue-50 border-blue-700 text-blue-800'
                 : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
             }`}
           >
-            {seniorMode ? 'Text: Large' : 'Aa Large Text'}
+            {seniorMode ? 'Aa: Large' : 'Aa'}
+          </button>
+
+          <button
+            type="button"
+            disabled={!authReady}
+            onClick={onOpenAuth}
+            className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+              user
+                ? 'border border-slate-200 bg-white text-slate-800'
+                : 'bg-blue-700 text-white'
+            }`}
+          >
+            {user ? (
+              <>
+                <UserCheck className="w-3.5 h-3.5 text-emerald-700" />
+                <span className="max-w-[76px] truncate">{shortName}</span>
+              </>
+            ) : (
+              <>
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Sign In</span>
+              </>
+            )}
           </button>
         </div>
       </header>

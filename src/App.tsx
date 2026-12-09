@@ -4,7 +4,9 @@
  */
 
 import {useState} from 'react';
+import {AuthModal} from './components/AuthModal';
 import {CertificateView} from './components/CertificateView';
+import {LoginGateView} from './components/LoginGateView';
 import {ModuleDetailView} from './components/ModuleDetailView';
 import {ModulesHomeView} from './components/ModulesHomeView';
 import {Navigation, OfflineIndicator} from './components/Navigation';
@@ -17,14 +19,22 @@ import {AppTab} from './types/cybershield';
 export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('modules');
   const [selectedModuleId, setSelectedModuleId] = useState<string | null>(null);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [guestMode, setGuestMode] = useState(false);
 
   const {
     state,
+    user,
+    authReady,
+    authLoading,
+    authError,
     passedCount,
-    totalModules,
     averageScore,
     eligibleForCertificate,
+    signInWithGoogle,
+    signOutUser,
     updateProfile,
+    persistProfileNameToCloud,
     markLessonRead,
     recordPractice,
     submitQuizAttempt,
@@ -45,6 +55,45 @@ export default function App() {
     window.scrollTo({top: 0, behavior: 'smooth'});
   };
 
+  const handleSignOut = async () => {
+    await signOutUser();
+    setGuestMode(false);
+    setShowAuthModal(false);
+    setActiveTab('modules');
+    setSelectedModuleId(null);
+  };
+
+  if (!authReady) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="text-center space-y-2">
+          <div className="text-xl font-bold font-display text-slate-900">CyberShield</div>
+          <p className="text-sm text-slate-500">Checking your learning session…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user && !guestMode) {
+    return (
+      <>
+        <LoginGateView
+          audienceGroup={state.profile.audienceGroup}
+          seniorMode={state.profile.seniorMode}
+          authLoading={authLoading}
+          authError={authError}
+          onSelectAudience={(audienceGroup) => updateProfile({audienceGroup}, {syncCloud: false})}
+          onToggleSeniorMode={() =>
+            updateProfile({seniorMode: !state.profile.seniorMode}, {syncCloud: false})
+          }
+          onSignInGoogle={signInWithGoogle}
+          onContinueGuest={() => setGuestMode(true)}
+        />
+        <OfflineIndicator />
+      </>
+    );
+  }
+
   const selectedModule = selectedModuleId
     ? LEARNING_MODULES.find((m) => m.id === selectedModuleId)
     : undefined;
@@ -60,8 +109,9 @@ export default function App() {
         onSelectTab={handleSelectTab}
         seniorMode={state.profile.seniorMode}
         onToggleSeniorMode={() => updateProfile({seniorMode: !state.profile.seniorMode})}
-        passedCount={passedCount}
-        totalModules={totalModules}
+        user={user}
+        authReady={authReady}
+        onOpenAuth={() => setShowAuthModal(true)}
       />
 
       <main className="flex-1 pb-24 md:pb-12">
@@ -77,6 +127,7 @@ export default function App() {
           />
         ) : activeTab === 'modules' ? (
           <ModulesHomeView
+            user={user}
             displayName={state.profile.displayName}
             audienceGroup={state.profile.audienceGroup}
             seniorMode={state.profile.seniorMode}
@@ -86,6 +137,8 @@ export default function App() {
             passedCount={passedCount}
             averageScore={averageScore}
             onUpdateProfile={updateProfile}
+            onPersistProfileName={persistProfileNameToCloud}
+            onOpenAuth={() => setShowAuthModal(true)}
             onSelectModule={handleOpenModule}
             onGoPractice={() => handleSelectTab('practice')}
           />
@@ -128,6 +181,16 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      <AuthModal
+        isOpen={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        user={user}
+        authLoading={authLoading}
+        authError={authError}
+        onSignInGoogle={signInWithGoogle}
+        onSignOut={handleSignOut}
+      />
 
       <OfflineIndicator />
     </div>

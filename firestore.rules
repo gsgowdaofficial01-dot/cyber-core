@@ -1,0 +1,230 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidAudienceGroup(val) {
+      return val is string && val in ['student', 'senior', 'general'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'audienceGroup', 'seniorMode', 'completedLessons', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'audienceGroup', 'seniorMode', 'completedLessons', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && isValidAudienceGroup(data.audienceGroup)
+        && data.seniorMode is bool
+        && data.completedLessons is list
+        && data.completedLessons.size() <= 10
+        && (data.completedLessons.size() == 0 || (data.completedLessons[0] is string && data.completedLessons[0].size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuizResult(data, userId, moduleId) {
+      return data.keys().hasAll(['userId', 'moduleId', 'score', 'total', 'percentage', 'passed', 'attemptDate', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'moduleId', 'score', 'total', 'percentage', 'passed', 'attemptDate', 'updatedAt'])
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.moduleId is string
+        && isValidId(data.moduleId)
+        && data.moduleId == moduleId
+        && data.score is number
+        && data.score >= 0 && data.score <= 20
+        && data.total is number
+        && data.total >= 1 && data.total <= 20
+        && data.percentage is number
+        && data.percentage >= 0 && data.percentage <= 100
+        && data.passed is bool
+        && data.attemptDate is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPracticeResult(data, userId, scenarioId) {
+      return data.keys().hasAll(['userId', 'scenarioId', 'passed', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'scenarioId', 'passed', 'updatedAt'])
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.scenarioId is string
+        && isValidId(data.scenarioId)
+        && data.scenarioId == scenarioId
+        && data.passed is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCertificate(data, userId, certificateId) {
+      return data.keys().hasAll(['certificateId', 'userId', 'displayName', 'audienceGroup', 'averageScore', 'issuedAt'])
+        && data.keys().hasOnly(['certificateId', 'userId', 'displayName', 'audienceGroup', 'averageScore', 'issuedAt'])
+        && data.certificateId is string
+        && isValidId(data.certificateId)
+        && data.certificateId == certificateId
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && isValidAudienceGroup(data.audienceGroup)
+        && data.averageScore is number
+        && data.averageScore >= 0 && data.averageScore <= 100
+        && data.issuedAt is timestamp;
+    }
+
+    function isValidSurvey(data) {
+      return data.keys().hasAll([
+          'userId',
+          'consentGiven',
+          'audienceGroup',
+          'confidenceBefore',
+          'confidenceAfter',
+          'mostUsefulModule',
+          'readabilityRating',
+          'feedbackNote',
+          'submittedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'consentGiven',
+          'audienceGroup',
+          'confidenceBefore',
+          'confidenceAfter',
+          'mostUsefulModule',
+          'readabilityRating',
+          'feedbackNote',
+          'submittedAt'
+        ])
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.consentGiven == true
+        && isValidAudienceGroup(data.audienceGroup)
+        && data.confidenceBefore is number
+        && data.confidenceBefore >= 1 && data.confidenceBefore <= 5
+        && data.confidenceAfter is number
+        && data.confidenceAfter >= 1 && data.confidenceAfter <= 5
+        && data.mostUsefulModule is string
+        && data.mostUsefulModule.size() >= 1 && data.mostUsefulModule.size() <= 80
+        && data.readabilityRating is string
+        && data.readabilityRating in ['Clear', 'Needs Simplification']
+        && data.feedbackNote is string
+        && data.feedbackNote.size() <= 300
+        && data.submittedAt is timestamp;
+    }
+
+    // User profile & nested learner progress collections
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'audienceGroup', 'seniorMode', 'completedLessons', 'updatedAt']);
+
+      match /quizResults/{moduleId} {
+        allow get: if isValidId(userId) && isValidId(moduleId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId)
+          && isValidId(moduleId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidQuizResult(incoming(), userId, moduleId)
+          && incoming().attemptDate == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(moduleId)
+          && isOwner(userId)
+          && isValidQuizResult(incoming(), userId, moduleId)
+          && incoming().userId == existing().userId
+          && incoming().moduleId == existing().moduleId
+          && incoming().attemptDate == request.time
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['score', 'total', 'percentage', 'passed', 'attemptDate', 'updatedAt']);
+      }
+
+      match /practice/{scenarioId} {
+        allow get: if isValidId(userId) && isValidId(scenarioId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId)
+          && isValidId(scenarioId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidPracticeResult(incoming(), userId, scenarioId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(scenarioId)
+          && isOwner(userId)
+          && isValidPracticeResult(incoming(), userId, scenarioId)
+          && incoming().userId == existing().userId
+          && incoming().scenarioId == existing().scenarioId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['passed', 'updatedAt']);
+      }
+
+      match /certificates/{certificateId} {
+        allow get: if isValidId(userId) && isValidId(certificateId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId)
+          && isValidId(certificateId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidCertificate(incoming(), userId, certificateId)
+          && incoming().issuedAt == request.time;
+      }
+    }
+
+    // Anonymized survey submissions (owner-scoped reads and queries)
+    match /surveys/{surveyId} {
+      allow get: if isValidId(surveyId) && isVerifiedUser() && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+      allow create: if isValidId(surveyId)
+        && isVerifiedUser()
+        && isValidSurvey(incoming())
+        && incoming().submittedAt == request.time;
+    }
+  }
+}
