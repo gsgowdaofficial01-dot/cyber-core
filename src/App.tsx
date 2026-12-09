@@ -5,11 +5,11 @@
 
 import {useState} from 'react';
 import {CertificateView} from './components/CertificateView';
-import {DeployAndSurveyView} from './components/DeployAndSurveyView';
 import {ModuleDetailView} from './components/ModuleDetailView';
 import {ModulesHomeView} from './components/ModulesHomeView';
 import {Navigation, OfflineIndicator} from './components/Navigation';
 import {PracticeLabView} from './components/PracticeLabView';
+import {SurveyAndResourcesView} from './components/SurveyAndResourcesView';
 import {LEARNING_MODULES, PROJECT_META} from './data/cybershieldData';
 import {useLearnerState} from './hooks/useLearnerState';
 import {AppTab} from './types/cybershield';
@@ -110,7 +110,7 @@ export default function App() {
             onResetProgress={resetProgress}
           />
         ) : (
-          <DeployAndSurveyView
+          <SurveyAndResourcesView
             surveyEntries={state.surveyEntries}
             onAddSurveyEntry={addSurveyEntry}
           />

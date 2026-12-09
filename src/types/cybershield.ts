@@ -1,6 +1,6 @@
 export type AudienceGroup = 'student' | 'senior' | 'general';
 
-export type AppTab = 'modules' | 'practice' | 'certificate' | 'deploy';
+export type AppTab = 'modules' | 'practice' | 'certificate' | 'survey';
 
 export interface QuizQuestion {
   id: string;

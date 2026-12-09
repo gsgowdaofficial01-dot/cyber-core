@@ -1,5 +1,14 @@
 import React, {useState} from 'react';
-import {AlertTriangle, Award, BookOpen, CheckCircle2, Download, ShieldCheck, Smartphone, WifiOff} from 'lucide-react';
+import {
+  AlertTriangle,
+  Award,
+  BookOpen,
+  CheckCircle2,
+  ClipboardList,
+  Download,
+  Eye,
+  WifiOff,
+} from 'lucide-react';
 import {AppTab} from '../types/cybershield';
 import {usePWAInstall} from '../hooks/usePWAInstall';
 import {useOnlineStatus} from '../hooks/useOnlineStatus';
@@ -18,36 +27,15 @@ export const Navigation: React.FC<NavigationProps> = ({
   onSelectTab,
   seniorMode,
   onToggleSeniorMode,
-  passedCount,
-  totalModules,
 }) => {
-  const {isInstallable, isInstalled, isIOS, install} = usePWAInstall();
-  const [showIOSModal, setShowIOSModal] = useState(false);
+  const {isInstallable, isInstalled, install} = usePWAInstall();
 
   const navItems: {id: AppTab; label: string; mobileLabel: string; icon: React.ReactNode}[] = [
     {id: 'modules', label: 'Modules', mobileLabel: 'Modules', icon: <BookOpen className="w-5 h-5" />},
     {id: 'practice', label: 'Practice Lab', mobileLabel: 'Practice', icon: <AlertTriangle className="w-5 h-5" />},
     {id: 'certificate', label: 'Certificate', mobileLabel: 'Certificate', icon: <Award className="w-5 h-5" />},
-    {id: 'deploy', label: 'APK & Survey', mobileLabel: 'App & APK', icon: <Smartphone className="w-5 h-5" />},
+    {id: 'survey', label: 'Survey & Help', mobileLabel: 'Survey', icon: <ClipboardList className="w-5 h-5" />},
   ];
-
-  const handlePrimaryAction = async () => {
-    if (isInstallable) {
-      await install();
-      return;
-    }
-    if (isIOS && !isInstalled) {
-      setShowIOSModal(true);
-      return;
-    }
-    onSelectTab('deploy');
-  };
-
-  const primaryActionLabel = isInstallable
-    ? 'Install App'
-    : isInstalled
-      ? `Progress ${passedCount}/${totalModules}`
-      : 'Get APK / Install';
 
   return (
     <>
@@ -84,16 +72,32 @@ export const Navigation: React.FC<NavigationProps> = ({
             })}
           </nav>
 
-          {/* Zone 3: 1 primary action */}
+          {/* Zone 3: 1 primary action (shows Install App only when browser natively supports it and not already installed) */}
           <div className="shrink-0">
-            <button
-              type="button"
-              onClick={handlePrimaryAction}
-              className="inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-xl bg-blue-700 text-white text-sm font-medium hover:bg-blue-800 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-            >
-              {isInstallable ? <Download className="w-4 h-4" /> : <ShieldCheck className="w-4 h-4" />}
-              <span>{primaryActionLabel}</span>
-            </button>
+            {isInstallable && !isInstalled ? (
+              <button
+                type="button"
+                onClick={() => void install()}
+                className="inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-xl bg-blue-700 text-white text-sm font-medium hover:bg-blue-800 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              >
+                <Download className="w-4 h-4" />
+                <span>Install App</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onToggleSeniorMode}
+                aria-pressed={seniorMode}
+                className={`inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-xl border text-sm font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
+                  seniorMode
+                    ? 'bg-blue-700 border-blue-700 text-white'
+                    : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <Eye className="w-4 h-4" />
+                <span>{seniorMode ? 'Large Text: On' : 'Large Text'}</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -109,7 +113,7 @@ export const Navigation: React.FC<NavigationProps> = ({
         </button>
 
         <div className="flex items-center gap-2">
-          {isInstallable && (
+          {isInstallable && !isInstalled && (
             <button
               type="button"
               onClick={() => void install()}
@@ -161,27 +165,6 @@ export const Navigation: React.FC<NavigationProps> = ({
           })}
         </div>
       </nav>
-
-      {/* iOS Install Guide Modal */}
-      {showIOSModal && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 border border-slate-200 shadow-xl">
-            <h3 className="text-lg font-bold font-display text-slate-900">Install CyberShield on iPhone / iPad</h3>
-            <ol className="mt-3 space-y-2 text-sm text-slate-700 list-decimal pl-5">
-              <li>Tap the <strong>Share</strong> icon in Safari’s toolbar.</li>
-              <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
-              <li>Tap <strong>Add</strong> to launch CyberShield full-screen like a native app.</li>
-            </ol>
-            <button
-              type="button"
-              onClick={() => setShowIOSModal(false)}
-              className="mt-5 w-full min-h-[44px] rounded-xl bg-blue-700 text-white text-sm font-medium hover:bg-blue-800 transition-colors"
-            >
-              Got It
-            </button>
-          </div>
-        </div>
-      )}
     </>
   );
 };
