@@ -1,11 +1,10 @@
 import React, {useState} from 'react';
 import {Award, CheckCircle2, Download, Printer, RotateCcw} from 'lucide-react';
 import {LEARNING_MODULES, PROJECT_META} from '../data/cybershieldData';
-import {AudienceGroup, QuizAttempt} from '../types/cybershield';
+import {QuizAttempt} from '../types/cybershield';
 
 interface CertificateViewProps {
   displayName: string;
-  audienceGroup: AudienceGroup;
   quizResults: Record<string, QuizAttempt>;
   passedCount: number;
   averageScore: number;
@@ -19,7 +18,6 @@ interface CertificateViewProps {
 
 export const CertificateView: React.FC<CertificateViewProps> = ({
   displayName,
-  audienceGroup,
   quizResults,
   passedCount,
   averageScore,
@@ -32,13 +30,6 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
 }) => {
   const [nameInput, setNameInput] = useState(displayName);
   const [confirmReset, setConfirmReset] = useState(false);
-
-  const audienceLabel =
-    audienceGroup === 'senior'
-      ? 'Senior Citizen Learner'
-      : audienceGroup === 'student'
-        ? 'Student Learner'
-        : 'Community Learner';
 
   const handleDownloadPNG = () => {
     const canvas = document.createElement('canvas');
@@ -78,7 +69,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
     ctx.fillStyle = '#475569';
     ctx.font = '24px sans-serif';
     ctx.fillText(
-      `(${audienceLabel}) has successfully completed all 6 CyberShield safety modules`,
+      'has successfully completed all 6 CyberShield safety modules',
       canvas.width / 2,
       495,
     );
@@ -158,7 +149,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
             </div>
 
             <p className="text-sm sm:text-base text-slate-700 max-w-xl mx-auto leading-relaxed">
-              has completed all 6 CyberShield Digital Scam Awareness modules ({audienceLabel}) with a verified average score of{' '}
+              has completed all 6 CyberShield Digital Scam Awareness modules with a verified average score of{' '}
               <strong className="tabular-nums">{averageScore}%</strong>.
             </p>
 

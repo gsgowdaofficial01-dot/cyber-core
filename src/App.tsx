@@ -78,11 +78,9 @@ export default function App() {
     return (
       <>
         <LoginGateView
-          audienceGroup={state.profile.audienceGroup}
           seniorMode={state.profile.seniorMode}
           authLoading={authLoading}
           authError={authError}
-          onSelectAudience={(audienceGroup) => updateProfile({audienceGroup}, {syncCloud: false})}
           onToggleSeniorMode={() =>
             updateProfile({seniorMode: !state.profile.seniorMode}, {syncCloud: false})
           }
@@ -129,7 +127,6 @@ export default function App() {
           <ModulesHomeView
             user={user}
             displayName={state.profile.displayName}
-            audienceGroup={state.profile.audienceGroup}
             seniorMode={state.profile.seniorMode}
             completedLessons={state.completedLessons}
             practiceCompleted={state.practiceCompleted}
@@ -151,7 +148,6 @@ export default function App() {
         ) : activeTab === 'certificate' ? (
           <CertificateView
             displayName={state.profile.displayName}
-            audienceGroup={state.profile.audienceGroup}
             quizResults={state.quizResults}
             passedCount={passedCount}
             averageScore={averageScore}

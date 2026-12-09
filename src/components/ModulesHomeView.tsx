@@ -8,7 +8,6 @@ import {SafeImage} from './Navigation';
 interface ModulesHomeViewProps {
   user: User | null;
   displayName: string;
-  audienceGroup: AudienceGroup;
   seniorMode: boolean;
   completedLessons: string[];
   practiceCompleted: Record<string, boolean>;
@@ -28,7 +27,6 @@ interface ModulesHomeViewProps {
 export const ModulesHomeView: React.FC<ModulesHomeViewProps> = ({
   user,
   displayName,
-  audienceGroup,
   seniorMode,
   practiceCompleted,
   quizResults,
@@ -154,7 +152,7 @@ export const ModulesHomeView: React.FC<ModulesHomeViewProps> = ({
         className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5"
       >
         <div className="flex flex-col sm:flex-row sm:items-center gap-4 flex-1">
-          <div className="flex-1 max-w-xs">
+          <div className="flex-1 max-w-sm">
             <label htmlFor="learner-name-input" className="block text-xs font-medium text-slate-600 mb-1.5">
               Learner Name (for Certificate)
             </label>
@@ -168,32 +166,6 @@ export const ModulesHomeView: React.FC<ModulesHomeViewProps> = ({
               placeholder="Enter your display name"
               className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-blue-700 focus:outline-none"
             />
-          </div>
-
-          <div>
-            <span className="block text-xs font-medium text-slate-600 mb-1.5">Learner Group</span>
-            <div className="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200">
-              {(
-                [
-                  {id: 'student', label: 'Student'},
-                  {id: 'senior', label: 'Senior Citizen'},
-                  {id: 'general', label: 'Family'},
-                ] as {id: AudienceGroup; label: string}[]
-              ).map((grp) => (
-                <button
-                  key={grp.id}
-                  type="button"
-                  onClick={() => onUpdateProfile({audienceGroup: grp.id})}
-                  className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-                    audienceGroup === grp.id
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {grp.label}
-                </button>
-              ))}
-            </div>
           </div>
         </div>
 
